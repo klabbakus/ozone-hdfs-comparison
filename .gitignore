@@ -1,0 +1,16 @@
+# Private writing and local measurements
+/docs/
+/results/
+/replay/
+*.doc
+*.docx
+*.odt
+*.pdf
+*.bundle
+.env
+.env.*
+.docker/
+.venv/
+__pycache__/
+*.py[cod]
+*.jar

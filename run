@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+launch() {
+case "${1:-}" in
+  report) shift; exec python3 paired_report.py "$@" ;;
+  sanity) shift; exec python3 sanity.py "$@" ;;
+  ""|help|-h|--help) exec python3 bench.py --help ;;
+esac
+if [[ ${1:-} == pause ]]; then
+  if [[ ${2:-} == --help || ${2:-} == -h ]]; then
+    echo "Usage: ./run pause MODE    Request a pause after the current cluster run."
+    exit 0
+  fi
+  case "${2:-}" in startup|smoke|pilot|main|batch|batch-smoke) ;; *) echo 'Usage: ./run pause MODE' >&2; exit 2;; esac
+  shopt -s nullglob
+  runs=(results/"$2"/20*/workload.json)
+  (( ${#runs[@]} )) || { echo "No $2 run found"; exit 1; }
+  dir=$(dirname -- "${runs[-1]}")
+  [[ -f "$dir/configuration-hashes.json" ]] || { echo 'This process predates pause support. Use Ctrl+C once, then --resume.'; exit 1; }
+  touch "$dir/pause-requested"
+  echo "Pause requested at the next checkpoint for $dir"
+  exit
+fi
+case "${1:-}" in startup|smoke|pilot|main|batch|batch-smoke) ;; *) echo 'Unknown command. Run ./run --help for commands and examples.' >&2; exit 2;; esac
+for arg in "$@"; do
+  if [[ $arg == --estimate || $arg == --list || $arg == --help || $arg == -h ]]; then exec python3 -u bench.py "$@"; fi
+done
+mkdir -p "results/$1"
+log=$(mktemp "results/$1/terminal-XXXXXXXX.log")
+python3 -u bench.py "$@" 2>&1 | tee -i "$log"
+}
+launch "$@"
